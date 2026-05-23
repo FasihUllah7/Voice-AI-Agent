@@ -1,0 +1,43 @@
+# Environment variables (contains API keys and secrets)
+.env
+*.env
+
+# Python virtual environment
+venv/
+env/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+
+# Distribution / packaging
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Node modules (if any frontend tooling)
+node_modules/
+
+# Test output
+.pytest_cache/
+.coverage
+htmlcov/

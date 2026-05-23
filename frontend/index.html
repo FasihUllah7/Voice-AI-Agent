@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice AI Agent — Realtime Voice Platform</title>
+  <meta name="description"
+    content="AI-powered voice agent platform using OpenAI Realtime API. Start intelligent voice calls directly in your browser via WebRTC." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface-2: #1a2235;
+      --border: #1e293b;
+      --border-focus: #6366f1;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-glow: rgba(99, 102, 241, .25);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --info: #3b82f6;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --shadow: 0 4px 24px rgba(0, 0, 0, .35);
+      --transition: .2s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    html {
+      font-size: 15px
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(99, 102, 241, .12), transparent), radial-gradient(ellipse 60% 50% at 80% 100%, rgba(139, 92, 246, .08), transparent);
+      pointer-events: none
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem
+    }
+
+    .header__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(99, 102, 241, .12);
+      border: 1px solid rgba(99, 102, 241, .25);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--accent-hover);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: .75rem
+    }
+
+    .header__badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    .header h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #e2e8f0, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: .95rem;
+      margin-top: .35rem
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+      transition: border-color var(--transition)
+    }
+
+    .card:hover {
+      border-color: rgba(99, 102, 241, .3)
+    }
+
+    .card__title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .card__title .icon {
+      font-size: 1.2rem
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.5rem
+    }
+
+    @media(min-width:768px) {
+      .grid--2 {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+
+    label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .06em
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 11px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: .9rem;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none
+    }
+
+    input::placeholder {
+      color: var(--text-dim)
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow)
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8'%3E%3Cpath d='M6 8.5 1 3.5h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px
+    }
+
+    select option {
+      background: var(--surface);
+      color: var(--text)
+    }
+
+    .form-group {
+      margin-bottom: 1rem
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      margin-top: .75rem
+    }
+
+    .btn--primary {
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      color: #fff;
+      box-shadow: 0 4px 16px var(--accent-glow)
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px var(--accent-glow);
+      filter: brightness(1.1)
+    }
+
+    .btn--danger {
+      background: linear-gradient(135deg, #dc2626, var(--error));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, .25)
+    }
+
+    .btn--danger:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(239, 68, 68, .3);
+      filter: brightness(1.1)
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed
+    }
+
+    .btn--hidden {
+      display: none
+    }
+
+    .mic-notice {
+      margin-top: .75rem;
+      padding: 10px 14px;
+      background: rgba(245, 158, 11, .08);
+      border: 1px solid rgba(245, 158, 11, .2);
+      border-radius: var(--radius-sm);
+      font-size: .8rem;
+      color: var(--warning);
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .status-panel {
+      margin-top: 1.5rem
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      font-size: .88rem;
+      border: 1px solid var(--border);
+      animation: slideIn .3s ease
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .status-item .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      flex-shrink: 0
+    }
+
+    .badge--queued {
+      background: rgba(59, 130, 246, .15);
+      color: var(--info)
+    }
+
+    .badge--ringing {
+      background: rgba(245, 158, 11, .15);
+      color: var(--warning)
+    }
+
+    .badge--in-progress,
+    .badge--connected {
+      background: rgba(34, 197, 94, .15);
+      color: var(--success)
+    }
+
+    .badge--ended {
+      background: rgba(148, 163, 184, .15);
+      color: var(--text-muted)
+    }
+
+    .badge--error {
+      background: rgba(239, 68, 68, .15);
+      color: var(--error)
+    }
+
+    .badge--speaking {
+      background: rgba(99, 102, 241, .15);
+      color: var(--accent-hover)
+    }
+
+    .badge--listening {
+      background: rgba(34, 197, 94, .1);
+      color: var(--success)
+    }
+
+    .status-item .time {
+      margin-left: auto;
+      color: var(--text-dim);
+      font-size: .75rem;
+      font-variant-numeric: tabular-nums
+    }
+
+    .call-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .75rem;
+      color: var(--text-dim);
+      margin-top: 8px
+    }
+
+    .call-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background .3s
+    }
+
+    .call-dot.active {
+      background: var(--success);
+      animation: pulse 2s infinite
+    }
+
+    .call-dot.error {
+      background: var(--error)
+    }
+
+    .log-panel {
+      margin-top: 1.5rem;
+      max-height: 280px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent
+    }
+
+    .log-entry {
+      padding: 8px 12px;
+      font-size: .78rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(30, 41, 59, .5);
+      font-family: 'Courier New', monospace
+    }
+
+    .log-entry:last-child {
+      border-bottom: none
+    }
+
+    .log-entry .ts {
+      color: var(--text-dim);
+      margin-right: 8px
+    }
+
+    .scenario-info {
+      margin-top: .75rem;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: .82rem;
+      color: var(--text-muted);
+      display: none;
+      animation: slideIn .3s ease
+    }
+
+    .scenario-info strong {
+      color: var(--text)
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    .toast {
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-size: .85rem;
+      font-weight: 500;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+      animation: toastIn .3s ease;
+      max-width: 360px
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateX(40px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    .toast--success {
+      background: linear-gradient(135deg, #059669, #22c55e)
+    }
+
+    .toast--error {
+      background: linear-gradient(135deg, #dc2626, #ef4444)
+    }
+
+    .toast--info {
+      background: linear-gradient(135deg, #2563eb, #3b82f6)
+    }
+
+    .transcript-panel {
+      margin-top: 1rem;
+      max-height: 260px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent
+    }
+
+    .transcript-msg {
+      padding: 10px 14px;
+      margin-bottom: 6px;
+      border-radius: var(--radius-sm);
+      font-size: .85rem;
+      animation: slideIn .3s ease
+    }
+
+    .transcript-msg--user {
+      background: rgba(99, 102, 241, .1);
+      border: 1px solid rgba(99, 102, 241, .2);
+      color: var(--accent-hover)
+    }
+
+    .transcript-msg--agent {
+      background: rgba(34, 197, 94, .08);
+      border: 1px solid rgba(34, 197, 94, .15);
+      color: var(--success)
+    }
+
+    .transcript-msg .role {
+      font-weight: 700;
+      margin-right: 6px;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .04em
+    }
+
+    .transcript-msg .time {
+      float: right;
+      font-size: .7rem;
+      color: var(--text-dim)
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--text-dim);
+      font-size: .78rem
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none
+    }
+
+    .footer a:hover {
+      text-decoration: underline
+    }
+
+    @media(max-width:767px) {
+      .header h1 {
+        font-size: 1.6rem
+      }
+
+      .app {
+        padding: 1.25rem 1rem 3rem
+      }
+
+      .card {
+        padding: 1.25rem
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <audio id="agent-audio" autoplay></audio>
+  <div class="app">
+    <header class="header">
+      <div class="header__badge"><span class="dot"></span> AI-Powered</div>
+      <h1>Voice AI Agent</h1>
+      <p>Browser-based realtime voice calls powered by OpenAI &amp; WebRTC</p>
+    </header>
+    <div class="grid grid--2">
+      <div class="card" id="call-form-card">
+        <div class="card__title"><span class="icon">🎙️</span> New Voice Call</div>
+        <form id="call-form" autocomplete="off">
+          <div class="form-group">
+            <label for="contact-name">Contact Name</label>
+            <input type="text" id="contact-name" placeholder="e.g. Jane Doe" required />
+          </div>
+          <div class="form-group">
+            <label for="scenario-select">Scenario</label>
+            <select id="scenario-select" required>
+              <option value="" disabled selected>Loading scenarios…</option>
+            </select>
+          </div>
+          <div class="scenario-info" id="scenario-info"></div>
+          <button type="submit" class="btn btn--primary" id="start-call-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+            Start Voice Call
+          </button>
+          <button type="button" class="btn btn--danger btn--hidden" id="end-call-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            </svg>
+            End Call
+          </button>
+        </form>
+        <div class="mic-notice">
+          <span style="font-size:1rem;flex-shrink:0">🎤</span>
+          <span>Your browser will ask for microphone access when the call starts. Please allow it.</span>
+        </div>
+      </div>
+      <div class="card" id="status-card">
+        <div class="card__title"><span class="icon">📡</span> Live Call Status</div>
+        <div class="call-indicator">
+          <span class="call-dot" id="call-dot"></span>
+          <span id="call-label">No active call</span>
+        </div>
+        <div class="status-panel" id="status-panel">
+          <div class="status-item" style="color:var(--text-dim);border:none;background:none;justify-content:center;">No
+            call activity yet</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1.5rem;">
+      <div class="card__title"><span class="icon">💬</span> Live Transcript</div>
+      <div class="transcript-panel" id="transcript-panel">
+        <div class="status-item" style="color:var(--text-dim);border:none;background:none;justify-content:center;">
+          Transcripts will appear here during a call</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1.5rem;">
+      <div class="card__title"><span class="icon">📋</span> Event Log</div>
+      <div class="log-panel" id="log-panel">
+        <div class="log-entry"><span class="ts">[--:--:--]</span> Waiting for events…</div>
+      </div>
+    </div>
+    <footer class="footer">
+      Voice AI Agent &copy; 2026 &mdash; Powered by <a href="https://platform.openai.com/docs/guides/realtime"
+        target="_blank" rel="noopener">OpenAI Realtime API</a>
+    </footer>
+  </div>
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    const API = window.location.origin + '/api';
+    const $ = id => document.getElementById(id);
+    const form = $('call-form'), contactInput = $('contact-name'), scenarioSelect = $('scenario-select'),
+      scenarioInfo = $('scenario-info'), startBtn = $('start-call-btn'), endBtn = $('end-call-btn'),
+      statusPanel = $('status-panel'), logPanel = $('log-panel'), transcriptPanel = $('transcript-panel'),
+      callDot = $('call-dot'), callLabel = $('call-label'), toastContainer = $('toast-container');
+
+    let scenarios = [], pc = null, dc = null, localStream = null, callActive = false;
+
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div'); el.className = `toast toast--${type}`; el.textContent = msg;
+      toastContainer.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(40px)'; setTimeout(() => el.remove(), 300) }, 4000);
+    }
+
+    let logInit = false;
+    function addLog(msg) {
+      if (!logInit) { logPanel.innerHTML = ''; logInit = true; }
+      const now = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const e = document.createElement('div'); e.className = 'log-entry';
+      e.innerHTML = `<span class="ts">[${now}]</span> ${msg}`;
+      logPanel.prepend(e); if (logPanel.children.length > 100) logPanel.lastChild.remove();
+    }
+
+    let statusInit = false;
+    function addStatus(label, type, detail) {
+      if (!statusInit) { statusPanel.innerHTML = ''; statusInit = true; }
+      const now = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const e = document.createElement('div'); e.className = 'status-item';
+      e.innerHTML = `<span class="badge badge--${type}">${label}</span><span>${detail}</span><span class="time">${now}</span>`;
+      statusPanel.prepend(e); if (statusPanel.children.length > 30) statusPanel.lastChild.remove();
+    }
+
+    let transcriptInit = false;
+    function addTranscript(role, text) {
+      if (!transcriptInit) { transcriptPanel.innerHTML = ''; transcriptInit = true; }
+      const now = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const isUser = role.toLowerCase().includes('you');
+      const e = document.createElement('div');
+      e.className = `transcript-msg transcript-msg--${isUser ? 'user' : 'agent'}`;
+      e.innerHTML = `<span class="time">${now}</span><span class="role">${isUser ? '👤 You' : '🤖 Agent'}</span>${text}`;
+      transcriptPanel.appendChild(e); transcriptPanel.scrollTop = transcriptPanel.scrollHeight;
+    }
+
+    const micSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+
+    function setCallActive(active) {
+      callActive = active;
+      if (active) {
+        startBtn.classList.add('btn--hidden'); endBtn.classList.remove('btn--hidden');
+        contactInput.disabled = true; scenarioSelect.disabled = true;
+        callDot.classList.add('active'); callDot.classList.remove('error');
+      } else {
+        startBtn.classList.remove('btn--hidden'); startBtn.disabled = false;
+        startBtn.innerHTML = micSvg + ' Start Voice Call';
+        endBtn.classList.add('btn--hidden');
+        contactInput.disabled = false; scenarioSelect.disabled = false;
+        callDot.classList.remove('active');
+      }
+    }
+
+    async function loadScenarios() {
+      try {
+        const res = await fetch(`${API}/scenarios`); if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        scenarios = await res.json();
+        scenarioSelect.innerHTML = '<option value="" disabled selected>Select a scenario…</option>';
+        scenarios.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.name} — ${s.persona_name}`; scenarioSelect.appendChild(o); });
+        addLog('Loaded ' + scenarios.length + ' scenarios');
+      } catch (err) {
+        scenarioSelect.innerHTML = '<option value="" disabled selected>Failed to load</option>';
+        showToast('Failed to load scenarios: ' + err.message, 'error'); addLog('ERROR loading scenarios: ' + err.message);
+      }
+    }
+
+    scenarioSelect.addEventListener('change', () => {
+      const s = scenarios.find(x => x.id === scenarioSelect.value);
+      if (s) { scenarioInfo.style.display = 'block'; scenarioInfo.innerHTML = `<strong>${s.name}</strong><br/>${s.description}<br/><em>Goal: ${s.goal}</em>`; }
+      else { scenarioInfo.style.display = 'none'; }
+    });
+
+    function handleRealtimeEvent(event) {
+      switch (event.type) {
+        case 'session.created':
+          addLog('Realtime session established'); addStatus('Connected', 'connected', 'WebRTC session active — speak into your microphone');
+          callLabel.textContent = 'Call active'; showToast('Call connected!', 'success'); break;
+        case 'conversation.item.input_audio_transcription.completed':
+          if (event.transcript) addTranscript('You', event.transcript); break;
+        case 'response.audio_transcript.delta':
+          break;
+        case 'response.audio_transcript.done':
+          if (event.transcript) addTranscript('Agent', event.transcript); break;
+        case 'response.created':
+          addStatus('Speaking', 'speaking', 'Agent is responding…'); callLabel.textContent = 'Agent speaking…'; addLog('Agent responding'); break;
+        case 'response.done':
+          addStatus('Listening', 'listening', 'Listening for your response…'); callLabel.textContent = 'Listening…'; addLog('Agent finished speaking'); break;
+        case 'input_audio_buffer.speech_started':
+          addLog('Speech detected'); callLabel.textContent = 'You are speaking…'; break;
+        case 'input_audio_buffer.speech_stopped':
+          addLog('Speech ended — processing'); break;
+        case 'error':
+          const msg = event.error?.message || 'Unknown error';
+          addLog('ERROR: ' + msg); addStatus('Error', 'error', msg); showToast('Error: ' + msg, 'error'); break;
+        default:
+          if (event.type) addLog('Event: ' + event.type);
+      }
+    }
+
+    function cleanup() {
+      if (pc) { try { pc.close(); } catch (e) { } } pc = null; dc = null;
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); } localStream = null;
+      const audio = $('agent-audio'); if (audio) audio.srcObject = null;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); if (callActive) return;
+      const name = contactInput.value.trim(), scenarioId = scenarioSelect.value;
+      if (!name || !scenarioId) { showToast('Please fill all fields', 'error'); return; }
+
+      startBtn.disabled = true;
+      startBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Connecting…';
+
+      try {
+        addLog('Requesting session token…'); addStatus('Connecting', 'queued', `Starting call with ${name}`);
+        const sessionRes = await fetch(`${API}/sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenario_id: scenarioId, contact_name: name }) });
+        if (!sessionRes.ok) { const err = await sessionRes.json().catch(() => ({})); throw new Error(err.detail || `HTTP ${sessionRes.status}`); }
+        const sessionData = await sessionRes.json();
+        const systemPrompt = sessionData.system_prompt || '';
+        addLog('Session token received');
+
+        addLog('Requesting microphone access…');
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        addLog('Microphone access granted');
+
+        pc = new RTCPeerConnection();
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+        pc.ontrack = (ev) => { const audio = $('agent-audio'); audio.srcObject = ev.streams[0]; audio.play().catch(() => { }); };
+
+        dc = pc.createDataChannel('oai-events');
+        dc.onopen = () => {
+          addLog('Data channel open — sending session.update');
+          // With type:'realtime', only 'instructions' is accepted alongside 'type'
+          dc.send(JSON.stringify({
+            type: 'session.update',
+            session: {
+              type: 'realtime',
+              instructions: systemPrompt
+            }
+          }));
+          addLog('Session configured — triggering AI greeting…');
+          // Trigger the AI to speak its opening greeting immediately
+          dc.send(JSON.stringify({ type: 'response.create' }));
+          addLog('Greeting request sent. Call is live!');
+        };
+        dc.onmessage = (ev) => { try { handleRealtimeEvent(JSON.parse(ev.data)); } catch (err) { addLog('Parse error: ' + err.message); } };
+        dc.onclose = () => { addLog('Data channel closed'); if (callActive) { addStatus('Ended', 'ended', 'Call ended'); callLabel.textContent = 'Call ended'; setCallActive(false); showToast('Call ended', 'info'); cleanup(); } };
+
+        pc.oniceconnectionstatechange = () => {
+          const s = pc.iceConnectionState; addLog('ICE: ' + s);
+          if (s === 'disconnected' || s === 'failed' || s === 'closed') { if (callActive) { addStatus('Ended', 'ended', 'Connection lost'); callLabel.textContent = 'Disconnected'; setCallActive(false); showToast('Call disconnected', 'info'); cleanup(); } }
+        };
+
+        const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+        addLog('Sending SDP offer to OpenAI…');
+
+        const sdpFormData = new FormData();
+        sdpFormData.append('sdp', offer.sdp);
+        sdpFormData.append('session', JSON.stringify({
+          type: 'realtime',
+          model: 'gpt-realtime-2',
+          audio: { output: { voice: 'alloy' } }
+        }));
+
+        const sdpRes = await fetch('https://api.openai.com/v1/realtime/calls', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${sessionData.client_secret.value}`
+          },
+          body: sdpFormData
+        });
+        if (!sdpRes.ok) { const t = await sdpRes.text(); throw new Error(`OpenAI SDP error ${sdpRes.status}: ${t}`); }
+
+        // Response is raw SDP text, not JSON
+        const answerSdp = await sdpRes.text();
+        const answer = { type: 'answer', sdp: answerSdp };
+        await pc.setRemoteDescription(answer);
+        addLog('WebRTC connection established');
+        setCallActive(true); callLabel.textContent = 'Connecting…';
+      } catch (err) {
+        const msg = err.message || 'Unknown error';
+        if (msg.toLowerCase().includes('permission') || msg.toLowerCase().includes('notallowed')) {
+          showToast('Microphone access denied. Please allow and retry.', 'error'); addLog('ERROR: Mic denied'); addStatus('Error', 'error', 'Microphone denied');
+        } else { showToast('Call failed: ' + msg, 'error'); addLog('ERROR: ' + msg); addStatus('Error', 'error', msg); }
+        setCallActive(false); cleanup();
+      }
+    });
+
+    endBtn.addEventListener('click', () => {
+      addLog('Ending call…'); addStatus('Ended', 'ended', 'Call ended by user'); callLabel.textContent = 'Call ended';
+      setCallActive(false); cleanup(); showToast('Call ended', 'info');
+    });
+
+    loadScenarios();
+  </script>
+</body>
+
+</html>
